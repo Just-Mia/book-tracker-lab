@@ -17,3 +17,4 @@ export interface Page<T> {
   items: T[];
   total: number;
 }
+export { toTypedSchema } from './toTypedSchema';
