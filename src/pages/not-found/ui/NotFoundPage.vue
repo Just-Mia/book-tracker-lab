@@ -1,30 +1,13 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { ROUTE } from '@/shared/config';
+</script>
 
 <template>
-  <main class="not-found-page">
-    <h1 class="not-found-page__code">404</h1>
-    <p class="not-found-page__text">Сторінку не знайдено.</p>
-    <RouterLink class="not-found-page__link" :to="{ name: 'catalog' }">
+  <main class="mx-auto max-w-xl px-4 py-16 text-center">
+    <h1 class="text-6xl font-bold">404</h1>
+    <p class="my-4 text-stone-600 dark:text-stone-300">Сторінку не знайдено.</p>
+    <RouterLink class="text-blue-600 underline" :to="{ name: ROUTE.catalog }">
       Перейти до каталогу
     </RouterLink>
   </main>
 </template>
-
-<style scoped>
-.not-found-page {
-  max-width: 600px;
-  margin: 4rem auto;
-  padding: 1.5rem;
-  text-align: center;
-}
-
-.not-found-page__code {
-  margin: 0;
-  font-size: 3.5rem;
-}
-
-.not-found-page__text {
-  margin: 0.5rem 0 1.25rem;
-  color: #475569;
-}
-</style>
