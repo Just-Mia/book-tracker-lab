@@ -1,7 +1,8 @@
-import { computed, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
 import { bookRepository, type Book } from '@/entities/book';
 import type { AsyncStatus } from '@/shared/lib';
+import { MIN_QUERY_LENGTH } from '@/shared/config';
 import { normalizeBookSort, useBookSort, type BookSortOption } from '@/features/sort-books';
 import { useDebouncedSearch } from '@/features/search-books';
 
@@ -99,7 +100,7 @@ export function useCatalogQuery(pageSize: number = DEFAULT_PAGE_SIZE) {
 
   const effectiveSearchTerm = computed<string>(() => {
     const trimmed = debouncedSearch.value.trim();
-    return trimmed.length > 0 ? trimmed : DEFAULT_QUERY_TERM;
+    return trimmed.length >= MIN_QUERY_LENGTH ? trimmed : DEFAULT_QUERY_TERM;
   });
 
   const totalPages = computed<number>(() => {
@@ -112,19 +113,26 @@ export function useCatalogQuery(pageSize: number = DEFAULT_PAGE_SIZE) {
   const hasResults = computed<boolean>(() => books.value.length > 0);
 
   let activeRequestId = 0;
+  let controller: AbortController | null = null;
+  onScopeDispose(() => controller?.abort());
 
   async function fetchBooks(): Promise<void> {
     const requestId = ++activeRequestId;
+    controller?.abort();
+    controller = new AbortController();
     status.value = 'loading';
     errorMessage.value = null;
 
     try {
-      const result = await bookRepository.search({
-        query: effectiveSearchTerm.value,
-        sort: sortBy.value,
-        page: page.value,
-        limit: pageSize,
-      });
+      const result = await bookRepository.search(
+        {
+          query: effectiveSearchTerm.value,
+          sort: sortBy.value,
+          page: page.value,
+          limit: pageSize,
+        },
+        { signal: controller.signal },
+      );
 
       if (requestId !== activeRequestId) {
         return;
