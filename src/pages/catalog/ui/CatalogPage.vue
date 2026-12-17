@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useMessage } from 'naive-ui';
 import { BookListWidget } from '@/widgets/book-list';
+import { BaseButton } from '@/shared/ui';
+import { ROUTE } from '@/shared/config';
 
 defineOptions({
   name: 'CatalogPage',
 });
 
 const router = useRouter();
-const shareCopied = ref<boolean>(false);
+const message = useMessage();
 
 function handleSelectBook(bookId: string): void {
   void router.push({
-    name: 'book-details',
+    name: ROUTE.bookDetails,
     params: { id: bookId },
   });
 }
@@ -20,67 +22,26 @@ function handleSelectBook(bookId: string): void {
 async function handleCopyShareLink(): Promise<void> {
   try {
     await navigator.clipboard.writeText(window.location.href);
-    shareCopied.value = true;
-    setTimeout(() => {
-      shareCopied.value = false;
-    }, 2000);
+    message.success('Посилання скопійовано');
   } catch {
-    shareCopied.value = false;
+    message.error('Не вдалося скопіювати посилання');
   }
 }
 </script>
 
 <template>
-  <main class="catalog-page">
-    <header class="catalog-page__header">
+  <main class="mx-auto max-w-6xl px-4 py-6">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 class="catalog-page__title">Каталог книг</h1>
-        <p class="catalog-page__subtitle">
+        <h1 class="text-3xl font-bold">Каталог книг</h1>
+        <p class="text-stone-600 dark:text-stone-300">
           Пошук, сортування та перегляд деталей видань через Open Library API
         </p>
       </div>
-
-      <button type="button" class="catalog-page__share-btn" @click="handleCopyShareLink">
-        {{ shareCopied ? 'Посилання скопійовано' : 'Поділитися посиланням' }}
-      </button>
+      <BaseButton variant="secondary" @click="handleCopyShareLink"
+        >Поділитися посиланням</BaseButton
+      >
     </header>
-
     <BookListWidget @select-book="handleSelectBook" />
   </main>
 </template>
-
-<style scoped>
-.catalog-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 1.5rem 1rem;
-}
-
-.catalog-page__header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.catalog-page__title {
-  margin: 0;
-  font-size: 1.75rem;
-}
-
-.catalog-page__subtitle {
-  margin: 0.25rem 0 0;
-  color: #475569;
-}
-
-.catalog-page__share-btn {
-  padding: 0.55rem 0.95rem;
-  border-radius: 0.5rem;
-  border: 1px solid #cbd5e1;
-  background-color: #ffffff;
-  cursor: pointer;
-  font-weight: 500;
-}
-</style>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { BookCard } from '@/entities/book';
-import { BOOK_SORT_OPTIONS, SortBooksSelect, type BookSortOption } from '@/features/sort-books';
+import { AddToLibraryButton } from '@/features/manage-library';
+import { BaseButton, BasePagination, StateBlock } from '@/shared/ui';
+import { MIN_QUERY_LENGTH } from '@/shared/config';
+import { BOOK_SORT_OPTIONS, SortBooksSelect } from '@/features/sort-books';
 import { SearchBooksInput } from '@/features/search-books';
 import { useCatalogQuery } from '../model/useCatalogQuery';
-import CatalogPagination from './CatalogPagination.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -35,163 +37,75 @@ const {
   goToPage,
   retry,
 } = useCatalogQuery(props.pageSize);
-
-function onSortUpdate(value: BookSortOption): void {
-  handleSortChange(value);
-}
 </script>
 
 <template>
-  <section class="book-list-widget" aria-label="Каталог книг">
-    <div class="book-list-widget__controls">
+  <section class="flex flex-col gap-5" aria-label="Каталог книг">
+    <div class="flex flex-wrap items-end gap-4">
       <SearchBooksInput
         v-model="searchInput"
         @clear="handleSearchClear"
         @submit-immediate="handleImmediateSearch"
       />
-
       <SortBooksSelect
         :model-value="sortBy"
         :options="BOOK_SORT_OPTIONS"
-        @update:model-value="onSortUpdate"
+        @update:model-value="handleSortChange"
       />
     </div>
 
-    <div class="book-list-widget__meta">
-      <p v-if="debouncedSearch" class="book-list-widget__query-info">
+    <div class="flex flex-wrap justify-between gap-2 text-sm text-stone-600 dark:text-stone-300">
+      <p v-if="debouncedSearch.length >= MIN_QUERY_LENGTH">
         Запит: <strong>«{{ debouncedSearch }}»</strong>
       </p>
-      <p v-else class="book-list-widget__query-info">
+      <p v-else>
+        <span v-if="debouncedSearch">Введіть щонайменше {{ MIN_QUERY_LENGTH }} символи. </span>
         Популярний каталог за запитом: <strong>{{ effectiveSearchTerm }}</strong>
       </p>
-
-      <p v-if="status === 'success'" class="book-list-widget__count">
+      <p v-if="status === 'success'">
         Знайдено: {{ totalItems }} · Сторінка {{ page }} з {{ totalPages }}
       </p>
     </div>
 
-    <Transition name="fade-state" mode="out-in">
-      <div
+    <Transition name="fade" mode="out-in">
+      <StateBlock
         v-if="status === 'loading'"
         key="loading"
-        class="book-list-widget__state book-list-widget__state--loading"
-        role="status"
-        aria-live="polite"
-      >
-        <p>Завантаження книг з Open Library...</p>
-      </div>
-
-      <div
+        state="loading"
+        message="Завантаження книг з Open Library..."
+      />
+      <StateBlock
         v-else-if="status === 'error'"
         key="error"
-        class="book-list-widget__state book-list-widget__state--error"
-        role="alert"
-      >
-        <p class="book-list-widget__error-text">
-          {{ errorMessage ?? 'Сталася помилка під час завантаження.' }}
-        </p>
-        <button type="button" class="book-list-widget__retry-btn" @click="retry">
-          Спробувати ще раз
-        </button>
-      </div>
-
-      <div
+        state="error"
+        :message="errorMessage ?? 'Сталася помилка під час завантаження.'"
+        @retry="retry"
+      />
+      <StateBlock
         v-else-if="status === 'empty'"
         key="empty"
-        class="book-list-widget__state book-list-widget__state--empty"
+        state="empty"
+        message="За вашим запитом книг не знайдено."
       >
-        <p>За вашим запитом книг не знайдено.</p>
-        <button
-          v-if="searchInput"
-          type="button"
-          class="book-list-widget__reset-btn"
-          @click="handleSearchClear"
-        >
+        <BaseButton v-if="searchInput" variant="secondary" @click="handleSearchClear">
           Скинути пошук
-        </button>
-      </div>
-
-      <div v-else key="success" class="book-list-widget__content">
-        <div class="book-list-widget__grid">
+        </BaseButton>
+      </StateBlock>
+      <div v-else key="success">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-5">
           <BookCard
             v-for="book in books"
             :key="book.id"
             :book="book"
             @select="emit('selectBook', book.id)"
-          />
+          >
+            <template #actions>
+              <AddToLibraryButton :book="book" />
+            </template>
+          </BookCard>
         </div>
-
-        <CatalogPagination
-          :page="page"
-          :total-pages="totalPages"
-          :disabled="false"
-          @update:page="goToPage"
-        />
+        <BasePagination :page="page" :total-pages="totalPages" @update:page="goToPage" />
       </div>
     </Transition>
   </section>
 </template>
-
-<style scoped>
-.book-list-widget {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.book-list-widget__controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-end;
-}
-
-.book-list-widget__meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-  color: #475569;
-}
-
-.book-list-widget__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.25rem;
-}
-
-.book-list-widget__state {
-  padding: 2.5rem 1.5rem;
-  text-align: center;
-  border: 1px dashed #cbd5e1;
-  border-radius: 0.75rem;
-}
-
-.book-list-widget__state--error {
-  border-color: #fca5a5;
-  background-color: #fef2f2;
-}
-
-.book-list-widget__retry-btn,
-.book-list-widget__reset-btn {
-  margin-top: 0.75rem;
-  padding: 0.55rem 1rem;
-  border-radius: 0.5rem;
-  border: none;
-  background-color: #2563eb;
-  color: #ffffff;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.fade-state-enter-active,
-.fade-state-leave-active {
-  transition: opacity 0.2s ease;
-}
-
-.fade-state-enter-from,
-.fade-state-leave-to {
-  opacity: 0;
-}
-</style>
