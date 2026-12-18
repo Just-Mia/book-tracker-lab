@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { useMessage } from 'naive-ui';
 import { BookListWidget } from '@/widgets/book-list';
-import { BaseButton } from '@/shared/ui';
 import { ROUTE } from '@/shared/config';
 
 defineOptions({
@@ -10,22 +8,12 @@ defineOptions({
 });
 
 const router = useRouter();
-const message = useMessage();
 
 function handleSelectBook(bookId: string): void {
   void router.push({
     name: ROUTE.bookDetails,
     params: { id: bookId },
   });
-}
-
-async function handleCopyShareLink(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(window.location.href);
-    message.success('Посилання скопійовано');
-  } catch {
-    message.error('Не вдалося скопіювати посилання');
-  }
 }
 </script>
 
@@ -38,9 +26,6 @@ async function handleCopyShareLink(): Promise<void> {
           Пошук, сортування та перегляд деталей видань через Open Library API
         </p>
       </div>
-      <BaseButton variant="secondary" @click="handleCopyShareLink"
-        >Поділитися посиланням</BaseButton
-      >
     </header>
     <BookListWidget @select-book="handleSelectBook" />
   </main>
